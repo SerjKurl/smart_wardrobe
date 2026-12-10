@@ -1,6 +1,5 @@
 """
 Модуль: features/fabric_analyzer.py
-Ответственный: Товарищ 3 (Этап 3)
 Назначение: Анализатор состава ткани с обработкой всех случаев волокон и сохранением в fabric_analyses.
 """
 
@@ -90,6 +89,7 @@ def evaluate_fabric_composition(fibers: dict) -> tuple[str, str]:
             notes = "Высокая доля тонких волокон: требует бережной стирки и горизонтальной сушки"
         return care, notes
 
+
     # Случай 4: Смесовая шерсть с добавками
     wool_total = merino + cashmere + wool + tweed
     if wool_total >= 40:
@@ -114,16 +114,19 @@ def evaluate_fabric_composition(fibers: dict) -> tuple[str, str]:
 
 
 class StepOnlySpinBox(QSpinBox):
-    """Спинбокс 0..100 с шагом 1 и запретом ручного ввода с клавиатуры."""
+    """Спинбокс 0..100 с шагом 1 и удобными кнопками увеличения/уменьшения."""
 
     def __init__(self, initial_val: int = 0) -> None:
         super().__init__()
         self.setRange(0, 100)
         self.setSingleStep(1)
         self.setSuffix(" %")
+        self.setMinimumHeight(36)
+        self.setMinimumWidth(105)
         self.setValue(initial_val)
         self.lineEdit().setReadOnly(True)
         self.lineEdit().setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.lineEdit().setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
 
 class FabricAnalyzerTab(QWidget):
@@ -191,6 +194,7 @@ class FabricAnalyzerTab(QWidget):
         care_box.addWidget(QLabel("Рекомендация по уходу", objectName="FieldLabel"))
         self.care_edit = QLineEdit("Ручная стирка при 30°C со средством для шерсти, сушка горизонтально")
         care_box.addWidget(self.care_edit)
+
 
         notes_box = QVBoxLayout()
         notes_box.addWidget(QLabel("Примечание по составу", objectName="FieldLabel"))
@@ -289,6 +293,7 @@ class FabricAnalyzerTab(QWidget):
             self.table.setItem(idx, 0, QTableWidgetItem(self._format_row_composition(row)))
             self.table.setItem(idx, 1, QTableWidgetItem(row["care_recommendation"]))
             self.table.setItem(idx, 2, QTableWidgetItem(row["wear_notes"]))
+
 
             btn_del = QPushButton("Удалить")
             btn_del.setObjectName("DangerBtn")

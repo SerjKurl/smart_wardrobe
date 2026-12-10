@@ -1,5 +1,5 @@
 """
-Модуль: styles.py (Этап 1 — Участник 1)
+Модуль: styles.py
 Назначение: Единая тёмно-зелёная тема оформления QSS для всех модулей приложения.
 """
 
@@ -50,6 +50,52 @@ QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
     selection-background-color: #34D399;
     selection-color: #04130D;
 }
+QSpinBox, QDoubleSpinBox {
+    padding-right: 26px;
+}
+QSpinBox::up-button, QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 22px;
+    background-color: #133126;
+    border-left: 1px solid #2A5C48;
+    border-bottom: 1px solid #1F4738;
+    border-top-right-radius: 7px;
+}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover {
+    background-color: #34D399;
+}
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 22px;
+    background-color: #133126;
+    border-left: 1px solid #2A5C48;
+    border-bottom-right-radius: 7px;
+}
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
+    background-color: #34D399;
+}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    width: 0px;
+    height: 0px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 5px solid #A7F3D0;
+}
+QSpinBox::up-arrow:hover, QDoubleSpinBox::up-arrow:hover {
+    border-bottom-color: #04130D;
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    width: 0px;
+    height: 0px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #A7F3D0;
+}
+QSpinBox::down-arrow:hover, QDoubleSpinBox::down-arrow:hover {
+    border-top-color: #04130D;
+}
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {
     border: 1px solid #34D399;
     background-color: #0B2118;
@@ -79,6 +125,7 @@ QPushButton#SecondaryBtn {
     border: 1px solid #2A5C48;
     border-radius: 8px;
     padding: 7px 14px;
+    min-width: 112px;
 }
 QPushButton#SecondaryBtn:hover {
     background-color: #1A4032;
@@ -91,6 +138,7 @@ QPushButton#DangerBtn {
     border: 1px solid rgba(248, 113, 113, 0.5);
     border-radius: 7px;
     padding: 6px 12px;
+    min-width: 76px;
 }
 QPushButton#DangerBtn:hover {
     background-color: rgba(239, 68, 68, 0.35);
@@ -113,6 +161,7 @@ QPushButton#NavBtnActive {
     color: #04130D;
     font-weight: 700;
     border: none;
+
     border-radius: 8px;
     padding: 7px 14px;
 }

@@ -1,5 +1,5 @@
 """
-Модуль: features/wardrobe_tab.py (Этап 2 — Участник 2)
+Модуль: features/wardrobe_tab.py
 Назначение: Управление базой вещей пользователя с привязкой к лекалам.
 """
 
@@ -110,6 +110,7 @@ class WardrobeTab(QWidget):
         layout = QVBoxLayout(self)
         layout.setSpacing(14)
 
+
         top = QHBoxLayout()
         lbl = QLabel("База вещей")
         lbl.setObjectName("TitleLabel")
@@ -143,21 +144,23 @@ class WardrobeTab(QWidget):
 
             actions = QWidget()
             h = QHBoxLayout(actions)
-            h.setContentsMargins(4, 2, 4, 2)
-            h.setSpacing(6)
+            h.setContentsMargins(6, 3, 6, 3)
+            h.setSpacing(8)
 
             btn_edit = QPushButton("Редактировать")
             btn_edit.setObjectName("SecondaryBtn")
+            btn_edit.setMinimumWidth(116)
             btn_edit.clicked.connect(lambda checked=False, r=dict(row): self._edit_item(r))
 
             btn_del = QPushButton("Удалить")
             btn_del.setObjectName("DangerBtn")
+            btn_del.setMinimumWidth(80)
             btn_del.clicked.connect(lambda checked=False, iid=row["item_id"]: self._delete_item(iid))
 
             h.addWidget(btn_edit)
             h.addWidget(btn_del)
             self.table.setCellWidget(r_idx, 5, actions)
-            self.table.setRowHeight(r_idx, 42)
+            self.table.setRowHeight(r_idx, 46)
 
     def _add_item(self) -> None:
         patterns = self.db.get_patterns(self.user_id)
