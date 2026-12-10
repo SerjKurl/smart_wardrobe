@@ -1,10 +1,11 @@
 """
-Модуль: features/wardrobe_tab.py (Этап 1 — Участник 1)
-Назначение: Управление базой вещей пользователя (CRUD).
+Модуль: features/wardrobe_tab.py (Этап 2 — Участник 2)
+Назначение: Управление базой вещей пользователя с привязкой к лекалам.
 """
 
 from PyQt6.QtWidgets import (
     QAbstractItemView,
+    QComboBox,
     QDialog,
     QHBoxLayout,
     QHeaderView,
@@ -21,9 +22,9 @@ from database import DatabaseManager
 
 
 class WardrobeItemDialog(QDialog):
-    """Модальное окно создания и редактирования вещи."""
+    """Модальное окно создания и редактирования вещи (с выбором лекала)."""
 
-    def __init__(self, item_data=None, parent=None) -> None:
+    def __init__(self, patterns_list, item_data=None, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Редактировать вещь" if item_data else "Новая вещь")
         self.setMinimumWidth(380)
@@ -44,6 +45,16 @@ class WardrobeItemDialog(QDialog):
         self.color_edit = QLineEdit(item_data["color"] if item_data else "")
         self.color_edit.setPlaceholderText("Например, Чёрный")
 
+        self.pattern_combo = QComboBox()
+        self.pattern_combo.addItem("Не выбрано", None)
+        for p in patterns_list:
+            self.pattern_combo.addItem(p["name"], p["pattern_id"])
+
+        if item_data and item_data.get("pattern_id") is not None:
+            idx = self.pattern_combo.findData(item_data["pattern_id"])
+            if idx >= 0:
+                self.pattern_combo.setCurrentIndex(idx)
+
         layout.addWidget(QLabel("Название", objectName="FieldLabel"))
         layout.addWidget(self.title_edit)
         layout.addWidget(QLabel("Категория", objectName="FieldLabel"))
@@ -52,6 +63,8 @@ class WardrobeItemDialog(QDialog):
         layout.addWidget(self.season_edit)
         layout.addWidget(QLabel("Цвет", objectName="FieldLabel"))
         layout.addWidget(self.color_edit)
+        layout.addWidget(QLabel("Лекало", objectName="FieldLabel"))
+        layout.addWidget(self.pattern_combo)
 
         btns = QHBoxLayout()
         btns.addStretch()
@@ -78,12 +91,13 @@ class WardrobeItemDialog(QDialog):
             "category": category,
             "season": season,
             "color": color,
+            "pattern_id": self.pattern_combo.currentData(),
         }
         self.accept()
 
 
 class WardrobeTab(QWidget):
-    """Вкладка 'База вещей' (Этап 1)."""
+    """Вкладка 'База вещей' (Этап 2: с колонкой 'Лекало')."""
 
     def __init__(self, db: DatabaseManager, user_id: int) -> None:
         super().__init__()
@@ -107,10 +121,10 @@ class WardrobeTab(QWidget):
         top.addWidget(btn_add)
         layout.addLayout(top)
 
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["Название", "Категория", "Сезон", "Цвет", "Действия"])
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(["Название", "Категория", "Сезон", "Цвет", "Лекало", "Действия"])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -125,6 +139,7 @@ class WardrobeTab(QWidget):
             self.table.setItem(r_idx, 1, QTableWidgetItem(row["category"]))
             self.table.setItem(r_idx, 2, QTableWidgetItem(row["season"]))
             self.table.setItem(r_idx, 3, QTableWidgetItem(row["color"]))
+            self.table.setItem(r_idx, 4, QTableWidgetItem(row["pattern_name"]))
 
             actions = QWidget()
             h = QHBoxLayout(actions)
@@ -141,21 +156,25 @@ class WardrobeTab(QWidget):
 
             h.addWidget(btn_edit)
             h.addWidget(btn_del)
-            self.table.setCellWidget(r_idx, 4, actions)
+            self.table.setCellWidget(r_idx, 5, actions)
             self.table.setRowHeight(r_idx, 42)
 
     def _add_item(self) -> None:
-        dlg = WardrobeItemDialog(parent=self)
+        patterns = self.db.get_patterns(self.user_id)
+        dlg = WardrobeItemDialog(patterns, parent=self)
         if dlg.exec() == QDialog.DialogCode.Accepted and dlg.result_data:
             d = dlg.result_data
-            self.db.add_wardrobe_item(self.user_id, d["title"], d["category"], d["season"], d["color"])
+            self.db.add_wardrobe_item(self.user_id, d["title"], d["category"], d["season"], d["color"], d["pattern_id"])
             self.refresh()
 
     def _edit_item(self, item_data: dict) -> None:
-        dlg = WardrobeItemDialog(item_data=item_data, parent=self)
+        patterns = self.db.get_patterns(self.user_id)
+        dlg = WardrobeItemDialog(patterns, item_data=item_data, parent=self)
         if dlg.exec() == QDialog.DialogCode.Accepted and dlg.result_data:
             d = dlg.result_data
-            self.db.update_wardrobe_item(item_data["item_id"], d["title"], d["category"], d["season"], d["color"])
+            self.db.update_wardrobe_item(
+                item_data["item_id"], d["title"], d["category"], d["season"], d["color"], d["pattern_id"]
+            )
             self.refresh()
 
     def _delete_item(self, item_id: int) -> None:

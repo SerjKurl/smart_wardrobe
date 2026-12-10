@@ -1,6 +1,6 @@
 """
-Модуль: main.py (Этап 1 — Участник 1)
-Назначение: Запуск приложения с авторизацией и первой фичей 'База вещей'.
+Модуль: main.py (Этап 2 — Участник 2)
+Назначение: Запуск приложения с вкладками 'База вещей' и 'База лекал'.
 """
 
 import sys
@@ -19,12 +19,13 @@ from PyQt6.QtWidgets import (
 
 from auth_window import AuthWidget
 from database import DatabaseManager
+from features.patterns_tab import PatternsTab
 from features.wardrobe_tab import WardrobeTab
 from styles import DARK_GREEN_QSS
 
 
 class MainWorkspace(QWidget):
-    """Рабочее пространство Этапа 1: верхняя панель и вкладка 'База вещей'."""
+    """Рабочее пространство Этапа 2: верхняя панель с двумя вкладками."""
 
     def __init__(self, db: DatabaseManager, user_id: int, username: str, on_logout) -> None:
         super().__init__()
@@ -49,9 +50,13 @@ class MainWorkspace(QWidget):
         t_layout.addWidget(brand)
         t_layout.addSpacing(16)
 
-        btn_nav_wardrobe = QPushButton("База вещей")
-        btn_nav_wardrobe.setObjectName("NavBtnActive")
-        t_layout.addWidget(btn_nav_wardrobe)
+        self.btn_nav_wardrobe = QPushButton("База вещей")
+        self.btn_nav_patterns = QPushButton("База лекал")
+
+        self.nav_buttons = [self.btn_nav_wardrobe, self.btn_nav_patterns]
+        for idx, btn in enumerate(self.nav_buttons):
+            btn.clicked.connect(lambda checked=False, i=idx: self._switch_tab(i))
+            t_layout.addWidget(btn)
 
         t_layout.addStretch()
 
@@ -69,8 +74,26 @@ class MainWorkspace(QWidget):
 
         root.addWidget(top_bar)
 
+        self.stack = QStackedWidget()
         self.wardrobe_tab = WardrobeTab(self.db, self.user_id)
-        root.addWidget(self.wardrobe_tab, 1)
+        self.patterns_tab = PatternsTab(self.db, self.user_id, on_patterns_changed=self.wardrobe_tab.refresh)
+
+        self.stack.addWidget(self.wardrobe_tab)
+        self.stack.addWidget(self.patterns_tab)
+        root.addWidget(self.stack, 1)
+
+        self._switch_tab(0)
+
+    def _switch_tab(self, index: int) -> None:
+        self.stack.setCurrentIndex(index)
+        for idx, btn in enumerate(self.nav_buttons):
+            btn.setObjectName("NavBtnActive" if idx == index else "NavBtn")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+        if index == 0:
+            self.wardrobe_tab.refresh()
+        elif index == 1:
+            self.patterns_tab.refresh()
 
 
 class SmartWardrobeApp(QMainWindow):
