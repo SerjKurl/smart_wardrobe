@@ -8,7 +8,7 @@
 или:
     pytest -v
 """
-
+import gc
 import os
 import tempfile
 import unittest
@@ -74,7 +74,16 @@ class TestDatabaseIntegration(unittest.TestCase):
         self.db = DatabaseManager(db_path=self.test_db_path)
 
     def tearDown(self) -> None:
-        self.temp_dir.cleanup()
+        # Освобождаем ссылки на DatabaseManager и вызываем сборщик мусора,
+        # чтобы Windows снял блокировку с файла SQLite перед удалением временной папки.
+        if hasattr(self, "db"):
+            del self.db
+        gc.collect()
+        try:
+            self.temp_dir.cleanup()
+        except PermissionError:
+            # На Windows файл БД иногда ещё удерживается антивирусом/дескриптором доли секунды
+            pass
 
     def test_auth_errors_and_registration(self) -> None:
         # Неверный пароль не должен пускать
@@ -88,6 +97,7 @@ class TestDatabaseIntegration(unittest.TestCase):
         dup_id, dup_err = self.db.register_user("Новый Портной", "pass123")
         self.assertIsNone(dup_id)
         self.assertIsNotNone(dup_err)
+
 
     def test_pattern_deletion_sets_null_on_wardrobe_item(self) -> None:
         user = self.db.authenticate_user("Джейсон Стэтхэм", "1234")
