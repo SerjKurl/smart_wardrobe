@@ -35,6 +35,17 @@ class DatabaseManager:
                     password_hash TEXT NOT NULL
                 );
             """)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS wardrobe_items (
+                    item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    season TEXT NOT NULL,
+                    color TEXT NOT NULL,
+                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                );
+            """)
 
             cur.execute("SELECT user_id FROM users WHERE login = ?", ("Джейсон Стэтхэм",))
             if not cur.fetchone():
@@ -78,3 +89,35 @@ class DatabaseManager:
                 return cur.lastrowid, None
         except sqlite3.IntegrityError:
             return None, "Пользователь с таким логином уже существует"
+
+    def get_wardrobe_items(self, user_id: int) -> List[sqlite3.Row]:
+        with self.connect() as conn:
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT item_id, title, category, season, color
+                FROM wardrobe_items
+                WHERE user_id = ?
+                ORDER BY item_id DESC
+            """, (user_id,))
+            return cur.fetchall()
+
+    def add_wardrobe_item(self, user_id: int, title: str, category: str, season: str, color: str) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                "INSERT INTO wardrobe_items (user_id, title, category, season, color) VALUES (?, ?, ?, ?, ?)",
+                (user_id, title, category, season, color),
+            )
+            conn.commit()
+
+    def update_wardrobe_item(self, item_id: int, title: str, category: str, season: str, color: str) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                "UPDATE wardrobe_items SET title = ?, category = ?, season = ?, color = ? WHERE item_id = ?",
+                (title, category, season, color, item_id),
+            )
+            conn.commit()
+
+    def delete_wardrobe_item(self, item_id: int) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM wardrobe_items WHERE item_id = ?", (item_id,))
+            conn.commit()

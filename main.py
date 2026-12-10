@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 
 from auth_window import AuthWidget
 from database import DatabaseManager
+from features.wardrobe_tab import WardrobeTab
 from styles import DARK_GREEN_QSS
 
 
@@ -68,7 +69,8 @@ class MainWorkspace(QWidget):
 
         root.addWidget(top_bar)
 
-
+        self.wardrobe_tab = WardrobeTab(self.db, self.user_id)
+        root.addWidget(self.wardrobe_tab, 1)
 
 
 class SmartWardrobeApp(QMainWindow):
