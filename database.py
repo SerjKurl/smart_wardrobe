@@ -1,6 +1,7 @@
 """
-Модуль: database.py (Этап 2 — Участник 2)
-Назначение: SQLite схема для пользователей (users), лекал (patterns) и вещей (wardrobe_items).
+Модуль: database.py (Этап 3)
+Назначение: SQLite схема для пользователей (users), лекал (patterns), вещей (wardrobe_items)
+и сохранённых анализов состава ткани (fabric_analyses).
 """
 
 import hashlib
@@ -9,7 +10,7 @@ from typing import List, Optional, Tuple
 
 
 class DatabaseManager:
-    """Интерфейс доступа к данным SQLite (Этап 2: пользователи, лекала и гардероб)."""
+    """Интерфейс доступа к данным SQLite (Этап 3: пользователи, лекала, гардероб и анализы ткани)."""
 
     def __init__(self, db_path: str = "smart_wardrobe.db") -> None:
         self.db_path = db_path
@@ -57,6 +58,24 @@ class DatabaseManager:
                     color TEXT NOT NULL,
                     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
                     FOREIGN KEY (pattern_id) REFERENCES patterns(pattern_id) ON DELETE SET NULL
+                );
+            """)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS fabric_analyses (
+                    analysis_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    merino_pct INTEGER NOT NULL DEFAULT 0,
+                    cashmere_pct INTEGER NOT NULL DEFAULT 0,
+                    wool_pct INTEGER NOT NULL DEFAULT 0,
+                    tweed_pct INTEGER NOT NULL DEFAULT 0,
+                    silk_pct INTEGER NOT NULL DEFAULT 0,
+                    elastane_pct INTEGER NOT NULL DEFAULT 0,
+                    synthetic_pct INTEGER NOT NULL DEFAULT 0,
+                    other_pct INTEGER NOT NULL DEFAULT 0,
+                    care_recommendation TEXT NOT NULL,
+                    wear_notes TEXT NOT NULL,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
                 );
             """)
 
@@ -219,4 +238,61 @@ class DatabaseManager:
     def delete_pattern(self, pattern_id: int) -> None:
         with self.connect() as conn:
             conn.execute("DELETE FROM patterns WHERE pattern_id = ?", (pattern_id,))
+            conn.commit()
+
+    # --- CRUD: Анализатор состава ткани (Этап 3) ---
+    def get_fabric_analyses(self, user_id: int) -> List[sqlite3.Row]:
+        with self.connect() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                SELECT analysis_id, user_id, merino_pct, cashmere_pct, wool_pct, tweed_pct,
+                       silk_pct, elastane_pct, synthetic_pct, other_pct,
+                       care_recommendation, wear_notes, created_at
+                FROM fabric_analyses
+                WHERE user_id = ?
+                ORDER BY analysis_id DESC
+                """,
+                (user_id,),
+            )
+            return cur.fetchall()
+
+    def add_fabric_analysis(
+        self,
+        user_id: int,
+        fibers: dict,
+        care_recommendation: str,
+        wear_notes: str,
+    ) -> int:
+        with self.connect() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                INSERT INTO fabric_analyses (
+                    user_id, merino_pct, cashmere_pct, wool_pct, tweed_pct,
+                    silk_pct, elastane_pct, synthetic_pct, other_pct,
+                    care_recommendation, wear_notes
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    user_id,
+                    int(fibers.get("merino", 0)),
+                    int(fibers.get("cashmere", 0)),
+                    int(fibers.get("wool", 0)),
+                    int(fibers.get("tweed", 0)),
+                    int(fibers.get("silk", 0)),
+                    int(fibers.get("elastane", 0)),
+                    int(fibers.get("synthetic", 0)),
+                    int(fibers.get("other", 0)),
+                    care_recommendation.strip(),
+                    wear_notes.strip(),
+                ),
+            )
+            conn.commit()
+            return int(cur.lastrowid)
+
+    def delete_fabric_analysis(self, analysis_id: int) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM fabric_analyses WHERE analysis_id = ?", (analysis_id,))
             conn.commit()

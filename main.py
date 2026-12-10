@@ -1,6 +1,6 @@
 """
-Модуль: main.py (Этап 2 — Участник 2)
-Назначение: Запуск приложения с вкладками 'База вещей' и 'База лекал'.
+Модуль: main.py (Этап 3)
+Назначение: Запуск приложения с вкладками 'База вещей', 'База лекал' и 'Анализатор состава ткани'.
 """
 
 import sys
@@ -19,13 +19,14 @@ from PyQt6.QtWidgets import (
 
 from auth_window import AuthWidget
 from database import DatabaseManager
+from features.fabric_analyzer import FabricAnalyzerTab
 from features.patterns_tab import PatternsTab
 from features.wardrobe_tab import WardrobeTab
 from styles import DARK_GREEN_QSS
 
 
 class MainWorkspace(QWidget):
-    """Рабочее пространство Этапа 2: верхняя панель с двумя вкладками."""
+    """Рабочее пространство Этапа 3: верхняя панель с тремя вкладками."""
 
     def __init__(self, db: DatabaseManager, user_id: int, username: str, on_logout) -> None:
         super().__init__()
@@ -52,8 +53,9 @@ class MainWorkspace(QWidget):
 
         self.btn_nav_wardrobe = QPushButton("База вещей")
         self.btn_nav_patterns = QPushButton("База лекал")
+        self.btn_nav_fabric = QPushButton("Анализатор состава ткани")
 
-        self.nav_buttons = [self.btn_nav_wardrobe, self.btn_nav_patterns]
+        self.nav_buttons = [self.btn_nav_wardrobe, self.btn_nav_patterns, self.btn_nav_fabric]
         for idx, btn in enumerate(self.nav_buttons):
             btn.clicked.connect(lambda checked=False, i=idx: self._switch_tab(i))
             t_layout.addWidget(btn)
@@ -77,9 +79,11 @@ class MainWorkspace(QWidget):
         self.stack = QStackedWidget()
         self.wardrobe_tab = WardrobeTab(self.db, self.user_id)
         self.patterns_tab = PatternsTab(self.db, self.user_id, on_patterns_changed=self.wardrobe_tab.refresh)
+        self.fabric_tab = FabricAnalyzerTab(self.db, self.user_id)
 
         self.stack.addWidget(self.wardrobe_tab)
         self.stack.addWidget(self.patterns_tab)
+        self.stack.addWidget(self.fabric_tab)
         root.addWidget(self.stack, 1)
 
         self._switch_tab(0)
@@ -94,6 +98,8 @@ class MainWorkspace(QWidget):
             self.wardrobe_tab.refresh()
         elif index == 1:
             self.patterns_tab.refresh()
+        elif index == 2:
+            self.fabric_tab.refresh()
 
 
 class SmartWardrobeApp(QMainWindow):
