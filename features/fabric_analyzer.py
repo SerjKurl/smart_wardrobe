@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
+    QDialog
 )
 
 from PyQt6.QtCore import QSize
@@ -26,6 +27,44 @@ from PyQt6.QtGui import QIcon
 
 from database import DatabaseManager
 
+
+def _make_text_block(title: str, text: str) -> QVBoxLayout:
+    """Блок с заголовком и переносимым, выделяемым текстом."""
+    box = QVBoxLayout()
+    title_lbl = QLabel(title)
+    title_lbl.setObjectName("FieldLabel")
+    text_lbl = QLabel(text)
+    text_lbl.setWordWrap(True)
+    text_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+    box.addWidget(title_lbl)
+    box.addWidget(text_lbl)
+    return box
+
+class FabricDetailsDialog(QDialog):
+    """Окно с полной информацией о сохранённом анализе."""
+
+    def __init__(self, parent: QWidget, composition: str, care: str, notes: str) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Детали анализа состава")
+        self.setMinimumWidth(520)
+        self.setMaximumWidth(700)
+
+        layout = QVBoxLayout(self)
+        layout.setSpacing(14)
+        layout.setContentsMargins(20, 20, 20, 20)
+
+        layout.addLayout(_make_text_block("Состав (%)", composition))
+        layout.addLayout(_make_text_block("Рекомендация по уходу", care))
+        layout.addLayout(_make_text_block("Примечание по составу", notes))
+
+        btn_close = QPushButton("Закрыть")
+        btn_close.setObjectName("SecondaryBtn")
+        btn_close.clicked.connect(self.accept)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+        btn_row.addWidget(btn_close)
+        layout.addLayout(btn_row)
 
 def evaluate_fabric_composition(fibers: dict) -> tuple[str, str]:
     """
@@ -233,6 +272,9 @@ class FabricAnalyzerTab(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
+
+        self.table.cellDoubleClicked.connect(self._show_details)
+
         layout.addWidget(self.table)
 
     def _get_values(self) -> dict:
@@ -290,14 +332,68 @@ class FabricAnalyzerTab(QWidget):
         parts = [f"{label} {row[col]}%" for col, label in mapping if row[col] > 0]
         return ", ".join(parts) if parts else "0%"
 
-    def refresh(self) -> None:
-        rows = self.db.get_fabric_analyses(self.user_id)
-        self.table.setRowCount(len(rows))
-        for idx, row in enumerate(rows):
-            self.table.setItem(idx, 0, QTableWidgetItem(self._format_row_composition(row)))
-            self.table.setItem(idx, 1, QTableWidgetItem(row["care_recommendation"]))
-            self.table.setItem(idx, 2, QTableWidgetItem(row["wear_notes"]))
 
+    @staticmethod
+    def _short(text: str, limit: int = 60) -> str:
+        """Укорачивает текст для таблицы, полный текст остаётся в окне деталей."""
+        text = text or ""
+        return text if len(text) <= limit else text[:limit].rstrip() + "…"
+
+
+    def _show_details(self, row_idx: int, _col: int = 0) -> None:
+        if not (0 <= row_idx < len(self.records)):
+            return
+        row = self.records[row_idx]
+        dialog = FabricDetailsDialog(
+            self,
+            composition=self._format_row_composition(row),
+            care=row["care_recommendation"],
+            notes=row["wear_notes"],
+        )
+        dialog.exec()
+
+
+    def refresh(self) -> None:
+        self.records = self.db.get_fabric_analyses(self.user_id)
+        self.table.setRowCount(len(self.records))
+
+        for idx, row in enumerate(self.records):
+            composition = self._format_row_composition(row)
+            care = row["care_recommendation"]
+            notes = row["wear_notes"]
+
+            item_comp = QTableWidgetItem(composition)
+            item_comp.setToolTip(composition)
+            self.table.setItem(idx, 0, item_comp)
+
+            item_care = QTableWidgetItem(self._short(care))
+            item_care.setToolTip(care)  # полный текст при наведении
+            self.table.setItem(idx, 1, item_care)
+
+            item_notes = QTableWidgetItem(self._short(notes))
+            item_notes.setToolTip(notes)
+            self.table.setItem(idx, 2, item_notes)
+
+            actions = QWidget()
+            h = QHBoxLayout(actions)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setSpacing(8)
+
+            btn_details = QPushButton()
+            btn_details.setObjectName("EditBtn")
+            btn_details.setIcon(QIcon("assets/info_icon.svg"))
+            btn_details.setIconSize(QSize(18, 18))
+            btn_details.setFixedSize(36, 36)
+            btn_details.setToolTip("Подробнее")
+            btn_details.clicked.connect(lambda checked=False, i=idx: self._show_details(i))
+
+            # btn_edit = QPushButton()
+            # btn_edit.setObjectName("EditBtn")
+            # btn_edit.setIcon(QIcon("assets/edit_icon.svg"))
+            # btn_edit.setIconSize(QSize(18, 18))
+            # btn_edit.setFixedSize(36, 36)                 # квадратная кнопка
+            # btn_edit.setToolTip("Редактировать")
+            # btn_edit.clicked.connect(lambda checked=False, r=dict(row): self._edit_item(r))
 
             btn_del = QPushButton()
             btn_del.setObjectName("DangerBtn")
@@ -305,9 +401,17 @@ class FabricAnalyzerTab(QWidget):
             btn_del.setIconSize(QSize(18, 18))
             btn_del.setFixedSize(36, 36)
             btn_del.setToolTip("Удалить")
-            btn_del.clicked.connect(lambda checked=False, aid=row["analysis_id"]: self._delete_analysis(aid))
-            self.table.setCellWidget(idx, 3, btn_del)
-            self.table.setRowHeight(idx, 42)
+            btn_del.clicked.connect(
+                lambda checked=False, aid=row["analysis_id"]: self._delete_analysis(aid)
+            )
+
+            h.addStretch()
+            h.addWidget(btn_details)
+            h.addWidget(btn_del)
+            h.addStretch()
+
+            self.table.setCellWidget(idx, 3, actions)
+            self.table.setRowHeight(idx, 46)
 
     def _delete_analysis(self, analysis_id: int) -> None:
         ans = QMessageBox.question(self, "Удалить запись?", "Вы действительно хотите удалить сохранённый анализ состава?")
