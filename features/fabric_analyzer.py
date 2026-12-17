@@ -387,14 +387,6 @@ class FabricAnalyzerTab(QWidget):
             btn_details.setToolTip("Подробнее")
             btn_details.clicked.connect(lambda checked=False, i=idx: self._show_details(i))
 
-            # btn_edit = QPushButton()
-            # btn_edit.setObjectName("EditBtn")
-            # btn_edit.setIcon(QIcon("assets/edit_icon.svg"))
-            # btn_edit.setIconSize(QSize(18, 18))
-            # btn_edit.setFixedSize(36, 36)                 # квадратная кнопка
-            # btn_edit.setToolTip("Редактировать")
-            # btn_edit.clicked.connect(lambda checked=False, r=dict(row): self._edit_item(r))
-
             btn_del = QPushButton()
             btn_del.setObjectName("DangerBtn")
             btn_del.setIcon(QIcon("assets/delete_icon.svg"))
