@@ -20,6 +20,10 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from PyQt6.QtCore import QSize
+from PyQt6.QtGui import QIcon
+
 from database import DatabaseManager
 
 
@@ -295,8 +299,12 @@ class FabricAnalyzerTab(QWidget):
             self.table.setItem(idx, 2, QTableWidgetItem(row["wear_notes"]))
 
 
-            btn_del = QPushButton("Удалить")
+            btn_del = QPushButton()
             btn_del.setObjectName("DangerBtn")
+            btn_del.setIcon(QIcon("assets/delete_icon.svg"))
+            btn_del.setIconSize(QSize(18, 18))
+            btn_del.setFixedSize(36, 36)
+            btn_del.setToolTip("Удалить")
             btn_del.clicked.connect(lambda checked=False, aid=row["analysis_id"]: self._delete_analysis(aid))
             self.table.setCellWidget(idx, 3, btn_del)
             self.table.setRowHeight(idx, 42)

@@ -18,6 +18,10 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from PyQt6.QtCore import QSize
+from PyQt6.QtGui import QIcon
+
 from database import DatabaseManager
 
 
@@ -132,21 +136,33 @@ class PatternsTab(QWidget):
 
             actions = QWidget()
             h = QHBoxLayout(actions)
-            h.setContentsMargins(4, 2, 4, 2)
-            h.setSpacing(6)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setSpacing(8)
 
-            btn_edit = QPushButton("Редактировать")
-            btn_edit.setObjectName("SecondaryBtn")
+           
+            btn_edit = QPushButton()
+            btn_edit.setObjectName("EditBtn")
+            btn_edit.setIcon(QIcon("assets/edit_icon.svg"))
+            btn_edit.setIconSize(QSize(18, 18))
+            btn_edit.setFixedSize(36, 36)
+            btn_edit.setToolTip("Редактировать")
             btn_edit.clicked.connect(lambda checked=False, r=dict(row): self._edit_pattern(r))
 
-            btn_del = QPushButton("Удалить")
+            btn_del = QPushButton()
             btn_del.setObjectName("DangerBtn")
+            btn_del.setIcon(QIcon("assets/delete_icon.svg"))
+            btn_del.setIconSize(QSize(18, 18))
+            btn_del.setFixedSize(36, 36)
+            btn_del.setToolTip("Удалить")
             btn_del.clicked.connect(lambda checked=False, pid=row["pattern_id"]: self._delete_pattern(pid))
 
+            h.addStretch()
             h.addWidget(btn_edit)
             h.addWidget(btn_del)
+            h.addStretch()
+
             self.table.setCellWidget(r_idx, 4, actions)
-            self.table.setRowHeight(r_idx, 42)
+            self.table.setRowHeight(r_idx, 46)
 
     def _add_pattern(self) -> None:
         dlg = PatternDialog(parent=self)

@@ -131,14 +131,33 @@ QPushButton#SecondaryBtn:hover {
     background-color: #1A4032;
     border-color: #34D399;
 }
+QPushButton#EditBtn {
+    background-color: #133126;
+    color: #F0FDF4;
+    font-weight: 600;
+    border: 1px solid #2A5C48;
+    border-radius: 8px;
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    padding: 0px;
+}
+QPushButton#EditBtn:hover {
+    background-color: #1A4032;
+    border-color: #34D399;
+}
 QPushButton#DangerBtn {
     background-color: rgba(239, 68, 68, 0.20);
     color: #FECACA;
     font-weight: 600;
     border: 1px solid rgba(248, 113, 113, 0.5);
     border-radius: 7px;
-    padding: 6px 12px;
-    min-width: 76px;
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    padding: 0px;
 }
 QPushButton#DangerBtn:hover {
     background-color: rgba(239, 68, 68, 0.35);
