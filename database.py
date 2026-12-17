@@ -79,14 +79,6 @@ class DatabaseManager:
                 );
             """)
 
-            # Безопасная миграция на случай, если таблица wardrobe_items осталась от Этапа 1 без pattern_id
-            cur.execute("PRAGMA table_info(wardrobe_items)")
-            columns = [col["name"] for col in cur.fetchall()]
-            if "pattern_id" not in columns:
-                cur.execute(
-                    "ALTER TABLE wardrobe_items ADD COLUMN pattern_id INTEGER REFERENCES patterns(pattern_id) ON DELETE SET NULL"
-                )
-
             cur.execute("SELECT user_id FROM users WHERE login = ?", ("Джейсон Стэтхэм",))
             row = cur.fetchone()
             if not row:
